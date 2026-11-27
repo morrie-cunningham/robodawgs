@@ -10,12 +10,15 @@ then pulls awards, events, rankings and skills for each team.
 Usage:
     python3 harvest.py                 # full harvest -> robodawgs-data.json + robodawgs-data.js
     python3 harvest.py --only=205,2060 # re-harvest just these base numbers, merge into existing data
+    python3 harvest.py --current       # fast: only the current season of currently registered teams,
+                                       # merged into existing data (what the weekly GitHub refresh runs)
 
 Requires: ~/Desktop/.re_token containing your RobotEvents API bearer token.
 Re-run after each competition weekend to refresh the data.
 """
 
 import json
+import os
 import re
 import sys
 import time
@@ -26,10 +29,13 @@ from pathlib import Path
 API = "https://events.vex.com/api/v2"
 DESK = Path(__file__).resolve().parent
 def _find_token():
+    env = os.environ.get("RE_TOKEN", "").strip()  # used by the GitHub Actions weekly refresh
+    if env:
+        return env
     for p in (DESK / ".re_token", Path.home() / ".re_token", Path.home() / "Desktop" / ".re_token"):
         if p.exists():
             return p.read_text().strip()
-    sys.exit("No .re_token file found (looked next to harvest.py, in ~, and on ~/Desktop)")
+    sys.exit("No RobotEvents token: set RE_TOKEN or add a .re_token file (next to harvest.py, in ~, or on ~/Desktop)")
 
 
 TOKEN = _find_token()
@@ -153,16 +159,76 @@ def slim_event(e):
     }
 
 
+def merge_current(new, all_teams, season_ids, started):
+    """Fold a current-season harvest into the existing dataset: history is kept as-is,
+    current-season rows of the re-harvested teams are replaced, and team info
+    (name, registered flag, new teams) is updated from the fresh team search."""
+    existing_path = DESK / "robodawgs-data.json"
+    if not existing_path.exists():
+        sys.exit("--current needs an existing robodawgs-data.json; run a full harvest first")
+    old = json.loads(existing_path.read_text())
+    ev_map = {e["id"]: e for e in old["events"]}
+    ev_map.update({e["id"]: e for e in new["events"]})
+    fresh = {t["id"] for t in new["teams"]}   # teams whose current season was re-fetched
+
+    def is_current(eid):
+        return (ev_map.get(eid) or {}).get("seasonId") in season_ids
+
+    def stale(r):  # an old row that the fresh harvest supersedes
+        return r["teamId"] in fresh and (r.get("seasonId") in season_ids or is_current(r.get("eventId")))
+
+    old_teams = {t["id"]: t for t in old["teams"]}
+    teams = []
+    for tid in list(old_teams) + [tid for tid in all_teams if tid not in old_teams]:
+        prev = old_teams.get(tid, {})
+        t = dict(prev)
+        if tid in all_teams:
+            if tid not in old_teams:
+                print(f"  NEW TEAM: {all_teams[tid]['number']}", flush=True)
+            t.update({k: v for k, v in all_teams[tid].items() if k != "eventIds"})
+        event_ids = prev.get("eventIds", [])
+        if tid in fresh:
+            event_ids = [e for e in event_ids if not is_current(e)] + all_teams[tid].get("eventIds", [])
+        t["eventIds"] = event_ids
+        teams.append(t)
+
+    merged = {
+        "generatedAt": started,
+        "teams": teams,
+        "events": list(ev_map.values()),
+    }
+    for key in ("awards", "rankings", "skills"):
+        merged[key] = [r for r in old[key] if not stale(r)] + new[key]
+    print(f"Merged current season into existing data: {len(teams)} teams, "
+          f"{len(merged['events'])} events, {len(merged['awards'])} awards")
+    return merged
+
+
 def main():
     started = time.strftime("%Y-%m-%d %H:%M:%S")
     only = None
+    current = "--current" in sys.argv[1:]
     for arg in sys.argv[1:]:
         if arg.startswith("--only"):
             only = arg.split("=", 1)[1].split(",") if "=" in arg else None
     if only:
         print(f"Supplemental harvest for base numbers: {only}\n", flush=True)
     teams = find_teams(only)
-    print(f"\nFound {len(teams)} Grandville teams. Fetching per-team data...\n", flush=True)
+    print(f"\nFound {len(teams)} Grandville teams.", flush=True)
+
+    all_teams = teams
+    season_ids, season_params = set(), []
+    if current:
+        seasons = api_get_all("/seasons", [("active", "true")])
+        season_ids = {s["id"] for s in seasons}
+        season_params = [("season[]", sid) for sid in sorted(season_ids)]
+        for s in seasons:
+            print(f"  current season: {s['name']}", flush=True)
+        # Only registered teams can have current-season results
+        teams = {tid: t for tid, t in all_teams.items() if t["registered"]}
+        print(f"{len(teams)} registered this season: "
+              f"{', '.join(sorted(t['number'] for t in teams.values()))}", flush=True)
+    print("Fetching per-team data...\n", flush=True)
 
     events = {}          # eventId -> event info (deduped)
     awards = []
@@ -172,12 +238,15 @@ def main():
     for n, (tid, team) in enumerate(sorted(teams.items(), key=lambda kv: kv[1]["number"]), 1):
         print(f"[{n}/{len(teams)}] {team['number']} ({team['program']})", flush=True)
 
-        evts = api_get_all(f"/teams/{tid}/events")
+        evts = api_get_all(f"/teams/{tid}/events", season_params)
         for e in evts:
             events.setdefault(e["id"], slim_event(e))
         team["eventIds"] = [e["id"] for e in evts]
+        if not evts:  # no events -> no awards, rankings or skills to fetch
+            print("    0 events", flush=True)
+            continue
 
-        for a in api_get_all(f"/teams/{tid}/awards"):
+        for a in api_get_all(f"/teams/{tid}/awards", season_params):
             awards.append({
                 "teamId": tid,
                 "teamNumber": team["number"],
@@ -187,7 +256,7 @@ def main():
                 "qualifications": a.get("qualifications") or [],
             })
 
-        for r in api_get_all(f"/teams/{tid}/rankings"):
+        for r in api_get_all(f"/teams/{tid}/rankings", season_params):
             rankings.append({
                 "teamId": tid,
                 "teamNumber": team["number"],
@@ -198,7 +267,7 @@ def main():
                 "high_score": r.get("high_score"),
             })
 
-        for s in api_get_all(f"/teams/{tid}/skills"):
+        for s in api_get_all(f"/teams/{tid}/skills", season_params):
             skills.append({
                 "teamId": tid,
                 "teamNumber": team["number"],
@@ -221,7 +290,9 @@ def main():
         "skills": skills,
     }
 
-    if only:
+    if current:
+        payload = merge_current(payload, all_teams, season_ids, started)
+    elif only:
         # Merge into the existing dataset instead of replacing it
         existing_path = DESK / "robodawgs-data.json"
         if existing_path.exists():

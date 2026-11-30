@@ -2,23 +2,21 @@
 """
 Program-vs-program comparison harvester -> compare-data.js (loaded by compare.html).
 
-Compares the RoboDawgs with every other program that has played in the West
-Michigan Mega League (called the Mega Showdown from 2026). A program is a set of
-team-number bases (Jenison = 2140 for HS, 457 for MS, ...); every letter of each
-base is swept, and each team's whole V5 history is pulled: events, awards and
-match record, season by season.
+Compares the RoboDawgs with the other West Michigan V5 programs. A program is a
+set of team-number bases (Jenison = 2140 for HS, 457 for MS, ...); every letter
+of each base is swept, and each team's whole V5 history is pulled: events,
+awards and match record, season by season.
 
-The RoboDawgs side is not re-fetched: it is read from robodawgs-data.json (the
-V5 teams only, since the Mega League is a V5 middle/high school league), so run
-harvest.py first if that is stale.
+The list of programs came from the Mega League / Mega Showdown rosters, which is
+only used as the source of teams: each full run re-reads those rosters and warns
+about any team-number base that is not listed in PROGRAMS below.
+
+The RoboDawgs side is not re-fetched: it is read from robodawgs-data.json (V5
+teams only, to match the other programs), so run harvest.py first if that is stale.
 
 Usage:
     python3 harvest_compare.py                # everything, ~20-30 min, rewrites compare-data.js
     python3 harvest_compare.py --only=20242   # just these bases (fast), merged into compare-data.js
-
-Each run re-reads every Mega League roster and warns about any team-number base
-that is not listed in PROGRAMS below, so a new program gets noticed.
-For a new season, update SHOWDOWN_LEAGUE / SHOWDOWN_FINALS to that year's events.
 """
 
 import json
@@ -54,9 +52,6 @@ DAWG_BASES = ["244", "248", "288", "216", "13000", "13002", "41000"]   # V5 base
 V5RC = 1                                     # RobotEvents program id
 MEGA = re.compile(r"mega (league|showdown)", re.I)
 
-# This season's league + finals: standings and podium shown on the page
-SHOWDOWN_LEAGUE = 64723                      # RE-V5RC-26-4723
-SHOWDOWN_FINALS = {65513: "High School", 65514: "Middle School"}
 
 
 def base_of(number):
@@ -69,11 +64,6 @@ def season_year(date):
         return None
     y, m = int(date[:4]), int(date[5:7])
     return y if m >= 7 else y - 1
-
-
-def record(r):
-    return {"rank": r.get("rank"), "w": r.get("wins") or 0, "l": r.get("losses") or 0,
-            "t": r.get("ties") or 0}
 
 
 class Builder:
@@ -134,7 +124,7 @@ def main():
     book = json.loads((h.DESK / "robodawgs-data.json").read_text())
     book_events = {e["id"]: e for e in book["events"]}
 
-    # ---- Mega League rosters: check that every base is assigned to a program ----
+    # ---- Mega League rosters (source of the team list): check every base is assigned to a program ----
     mega = sorted((e for e in book["events"] if MEGA.search(e["name"])), key=lambda e: e["start"])
     print(f"{len(mega)} Mega League / Showdown events on record", flush=True)
     unknown = {}
@@ -146,28 +136,11 @@ def main():
     for b, who in sorted(unknown.items()):
         print(f"  !! base {b} is not in PROGRAMS: {sorted(who)[:4]}", flush=True)
 
-    # ---- this season's standings and finals ----
-    league_rank = {r["team"]["id"]: record(r)
-                   for r in h.api_get_all(f"/events/{SHOWDOWN_LEAGUE}/divisions/1/rankings")}
-    finals, finals_rank = [], {}
-    for fid, grade in SHOWDOWN_FINALS.items():
-        fev = h.api_get(f"/events/{fid}")
-        f_awards = []
-        for a in h.api_get_all(f"/events/{fid}/awards"):
-            winners = [w["team"]["name"] for w in a.get("teamWinners") or [] if w.get("team")]
-            if winners:
-                f_awards.append({"title": a.get("title", ""), "teams": winners})
-        finals.append({"grade": grade, "name": fev["name"], "start": (fev.get("start") or "")[:10], "awards": f_awards})
-        for r in h.api_get_all(f"/events/{fid}/divisions/1/rankings"):
-            finals_rank[r["team"]["id"]] = record(r)
-    ev = h.api_get(f"/events/{SHOWDOWN_LEAGUE}")
-
     out = Builder(old, only or ())
 
     def info(tid, number, name, org, city, grade, program):
         return {"number": number, "name": name or "", "org": org or "", "city": city or "",
-                "grade": grade or "", "program": program,
-                "league": league_rank.get(tid), "finals": finals_rank.get(tid)}
+                "grade": grade or "", "program": program}
 
     # ---- RoboDawgs: straight from the record book (V5 teams only) ----
     dawgs = [] if only else [t for t in book["teams"] if t.get("programId") == V5RC or t.get("program") == "V5RC"]
@@ -223,8 +196,6 @@ def main():
         "generatedAt": started,
         "programs": [{"name": DAWGS, "bases": DAWG_BASES}] +
                     [{"name": p, "bases": b} for p, b in PROGRAMS.items()],
-        "megaSeasons": sorted({season_year(e["start"]) for e in mega}),
-        "showdown": {"sku": ev["sku"], "name": ev["name"], "start": (ev.get("start") or "")[:10], "finals": finals},
         "teams": out.teams,
         "events": out.events,      # [name, date, level]
         "awards": out.awards,      # [team index, title, event index]

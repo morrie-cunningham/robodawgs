@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mega League — Tale of the Tape</title>
+<title>RoboDawgs — Tale of the Tape</title>
 <!-- Unlisted page: not linked from the record book, and kept out of search engines -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -76,16 +76,6 @@ section { margin-bottom: 2rem; }
 .two-col > * { min-width: 0; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 @media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
-
-/* ===== Finals podium ===== */
-.podium h3 { font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; margin-bottom: 0.5rem; }
-.podium-row { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.4rem 0; border-top: 1px solid var(--rule); flex-wrap: wrap; }
-.podium-row .p-title { flex: 0 0 11.5rem; font-size: 0.82rem; font-weight: 600; }
-.chip { display: inline-flex; align-items: baseline; gap: 0.4rem; margin-right: 0.9rem; white-space: nowrap; }
-.chip .team-no { font-size: 0.85rem; }
-.chip .who { font-size: 0.72rem; color: var(--ink-3); }
-.chip.dawg .team-no { color: var(--green-deep); border-bottom: 2px solid var(--green); }
-.chip.dawg .who { color: var(--green-deep); font-weight: 600; }
 
 /* ===== Program bars ===== */
 .pbar { display: grid; grid-template-columns: minmax(7rem, 13rem) 1fr; gap: 0.2rem 0.9rem; align-items: center; padding: 0.28rem 0.2rem; cursor: default; }
@@ -180,9 +170,9 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
 <div class="container">
 
   <header>
-    <div class="masthead-kicker" id="kicker">West Michigan Mega League</div>
+    <div class="masthead-kicker">Grandville RoboDawgs · West Michigan VEX V5 Robotics</div>
     <h1>Tale of the Tape</h1>
-    <span class="masthead-sub">RoboDawgs vs. Every Mega League Program · All-Time V5 Record</span>
+    <span class="masthead-sub">RoboDawgs vs. Area Programs · All-Time V5 Record</span>
   </header>
   <hr class="double-rule">
 
@@ -194,15 +184,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   </div>
 
   <div class="kpis" id="kpiRow"></div>
-
-  <section id="finalsSection">
-    <div class="section-head">
-      <h2 id="finalsHead">Showdown Finals</h2>
-      <span class="rule"></span>
-      <span class="hint">Finals Invitational results</span>
-    </div>
-    <div class="two-col" id="finalsGrid"></div>
-  </section>
 
   <section>
     <div class="section-head">
@@ -261,11 +242,10 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   </section>
 
   <p class="fineprint">
-    How to read this: every program that has played in the West Michigan Mega League (the Mega Showdown as of 2026) is
-    included, and a program is all of the V5 middle and high school teams under its team numbers, in every season
-    RobotEvents has on record, whether or not a given team ever played in the league. Elementary (VEX IQ) and VEX AI
-    teams are left out for everyone, so the RoboDawgs totals here are smaller than the full record book. A team number
-    can be handed down to new students from year to year, and a team's level is what it is registered as today.
+    How to read this: a program is all of the V5 middle and high school teams under its team numbers (listed in the
+    Program Standings table), in every season RobotEvents has on record. Elementary (VEX IQ) and VEX AI teams are left
+    out for everyone, so the RoboDawgs totals here are smaller than the full record book. A team number can be handed
+    down to new students from year to year, and a team's level is what it is registered as today.
   </p>
   <footer id="pageFooter"></footer>
 </div>
@@ -312,16 +292,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   }
 
   // ===== derive =====
-  const SHOW = D.showdown || { finals: [] };
-  const showYear = seasonYearOf(SHOW.start);
-  const SHOW_TAG = showYear != null ? "'" + String(showYear).slice(2) + ' Showdown' : 'Showdown';
   const basesOf = new Map(D.programs.map(p => [p.name, p.bases.join(' · ')]));
   D.teams.forEach(t => {
     t.isDawg = t.program === DAWGS;
     const ys = Object.keys(t.by).map(Number);
     t.since = ys.length ? Math.min(...ys) : null;
-    t.leagueRank = t.league && t.league.rank ? t.league.rank : null;
-    t.finalsRank = t.finals && t.finals.rank ? t.finals.rank : null;
   });
   const teamByNo = new Map(D.teams.map(t => [t.number, t]));
   D.awards = D.awards.map(([ti, title, ei]) => {
@@ -375,11 +350,10 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   function programStats(teams) {
     const m = new Map();
     teams.forEach(t => {
-      if (!m.has(t.program)) m.set(t.program, { program: t.program, isDawg: t.isDawg, teams: 0, awards: 0, champs: 0, majors: 0, excellence: 0, events: 0, w: 0, l: 0, t: 0, bestRank: null });
+      if (!m.has(t.program)) m.set(t.program, { program: t.program, isDawg: t.isDawg, teams: 0, awards: 0, champs: 0, majors: 0, excellence: 0, events: 0, w: 0, l: 0, t: 0 });
       const p = m.get(t.program);
       p.teams++; p.awards += t.awards; p.champs += t.champs; p.majors += t.majors; p.excellence += t.excellence;
       p.events += t.events; p.w += t.w; p.l += t.l; p.t += t.t;
-      if (t.leagueRank && (p.bestRank == null || t.leagueRank < p.bestRank)) p.bestRank = t.leagueRank;
     });
     const list = [...m.values()];
     list.forEach(p => {
@@ -434,36 +408,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       tile.appendChild(el('div', 'value', td.value));
       if (td.sub) tile.appendChild(el('div', 'sub', td.sub));
       row.appendChild(tile);
-    });
-  }
-
-  // ===== Finals podium =====
-  function renderFinals() {
-    const grid = document.getElementById('finalsGrid');
-    grid.textContent = '';
-    const shown = (SHOW.finals || []).filter(f => (state.grade === 'all' || f.grade === state.grade) && f.awards.length &&
-      (state.year === 'all' || +state.year === showYear));
-    document.getElementById('finalsSection').classList.toggle('hidden', shown.length === 0);
-    const ORDER = [/champions/i, /finalist/i, /skills/i];
-    const rank = t => { const i = ORDER.findIndex(re => re.test(t)); return i < 0 ? 9 : i; };
-    shown.forEach(f => {
-      const p = el('div', 'panel podium');
-      p.appendChild(el('h3', null, `${f.grade} Finals · ${f.start}`));
-      [...f.awards].sort((a, b) => rank(a.title) - rank(b.title)).forEach(a => {
-        const r = el('div', 'podium-row');
-        r.appendChild(el('span', 'p-title', cleanTitle(a.title)));
-        const who = el('span');
-        a.teams.forEach(no => {
-          const t = teamByNo.get(no);
-          const c = el('span', 'chip' + (t && t.isDawg ? ' dawg' : ''));
-          c.appendChild(el('span', 'team-no', no));
-          c.appendChild(el('span', 'who', t ? (t.isDawg ? 'RoboDawgs' : t.program) : ''));
-          who.appendChild(c);
-        });
-        r.appendChild(who);
-        p.appendChild(r);
-      });
-      grid.appendChild(p);
     });
   }
 
@@ -523,7 +467,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       { key: 'events', label: 'Team entries', num: true },
       { key: 'w', label: 'W–L–T', num: true },
       { key: 'winPct', label: 'Win %', num: true },
-      { key: 'bestRank', label: 'Best ' + SHOW_TAG + ' rank', num: true },
     ];
     const list = sortRows(progs, pSort);
     table.appendChild(headRow(cols, pSort));
@@ -541,7 +484,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       tr.appendChild(el('td', 'num', fmt(p.events)));
       tr.appendChild(el('td', 'num', `${fmt(p.w)}–${fmt(p.l)}–${fmt(p.t)}`));
       tr.appendChild(el('td', 'num', p.winPct < 0 ? '—' : Math.round(p.winPct * 100) + '%'));
-      tr.appendChild(el('td', 'num', p.bestRank == null ? '—' : '#' + p.bestRank));
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
@@ -557,7 +499,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       return s.dir * (va - vb);
     });
   }
-  const LOW_FIRST = new Set(['leagueRank', 'finalsRank', 'bestRank', 'since']);
+  const LOW_FIRST = new Set(['since']);
   function headRow(cols, s) {
     const thead = el('thead'), trh = el('tr');
     cols.forEach(c => {
@@ -604,7 +546,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       ['State-or-higher titles', A.majors, B.majors, fmt],
       ['Excellence Awards', A.excellence, B.excellence, fmt],
       ['Match win %', A.winPct, B.winPct, pc],
-      ['Best ' + SHOW_TAG + ' rank', A.bestRank, B.bestRank, v => v == null ? '—' : '#' + v, true],
+      ['Events entered', A.events, B.events, fmt],
     ];
     rows.forEach(([label, a, b, f, lowWins]) => {
       const r = el('div', 'h2h-row');
@@ -692,8 +634,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       { key: 'number', label: 'Team' },
       { key: 'program', label: 'Program' },
       { key: 'grade', label: 'Level' },
-      { key: 'leagueRank', label: SHOW_TAG, num: true },
-      { key: 'finalsRank', label: 'Finals', num: true },
       { key: 'awards', label: 'Awards', num: true },
       { key: 'champs', label: 'Champ.', num: true },
       { key: 'majors', label: 'Major', num: true },
@@ -711,13 +651,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       tr.appendChild(td);
       const tdP = el('td', null, t.program); tdP.style.whiteSpace = 'nowrap'; tr.appendChild(tdP);
       tr.appendChild(el('td', 'muted', t.grade === 'High School' ? 'HS' : t.grade === 'Middle School' ? 'MS' : t.grade));
-      const lg = t.league;
-      const tdL = el('td', 'num', t.leagueRank ? '#' + t.leagueRank : '—');
-      if (lg) tdL.title = `${SHOW_TAG} league rank · ${lg.w}–${lg.l}–${lg.t}`;
-      tr.appendChild(tdL);
-      const tdF = el('td', 'num', t.finalsRank ? '#' + t.finalsRank : '—');
-      if (t.finals) tdF.title = `Finals qualifying: ${t.finals.w}–${t.finals.l}–${t.finals.t}`;
-      tr.appendChild(tdF);
       tr.appendChild(el('td', 'num', fmt(t.awards)));
       tr.appendChild(el('td', 'num' + (t.champs ? ' champ-mark' : ''), fmt(t.champs)));
       const mj = el('td', 'num', t.majors ? fmt(t.majors) : '—'); if (t.majors) { mj.classList.add('champ-mark'); mj.style.color = 'var(--red)'; } tr.appendChild(mj);
@@ -831,7 +764,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     const teams = applyScope();
     const progs = programStats(teams);
     renderKPIs(teams, progs);
-    renderFinals();
     renderProgramChart(progs);
     renderProgramTable(progs);
     renderH2H(progs, teams);
@@ -840,9 +772,6 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     document.getElementById('filterCount').textContent = `${fmt(teams.length)} teams · ${fmt(progs.length)} programs in view`;
   }
 
-  const ms = D.megaSeasons || [];
-  document.getElementById('kicker').textContent = 'West Michigan Mega League' + (ms.length ? ` · ${ms.length} Seasons Since ${ms[0]}` : '');
-  if (showYear != null) document.getElementById('finalsHead').textContent = yearLabel(showYear) + ' Showdown Finals';
   document.getElementById('pageFooter').textContent =
     `Data from RobotEvents · ${fmt(D.teams.length)} V5 teams · ${fmt(D.programs.length)} programs · last harvested ${D.generatedAt || 'unknown'} · re-run harvest_compare.py to refresh`;
   rerender();

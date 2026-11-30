@@ -10,8 +10,7 @@ harvested from the RobotEvents API.
 - `harvest.py` — data collector
 
 ## Unlisted program comparison (`/compare`)
-- `compare.html` — RoboDawgs vs. every other program that has played in the
-  West Michigan Mega League (the "Mega Showdown" from 2026): awards,
+- `compare.html` — RoboDawgs vs. the other West Michigan V5 programs: awards,
   championships, head-to-head, with High School / Middle School tabs and a
   season picker. V5 teams only, for every program. Nothing links to it and it
   is marked `noindex`; you reach it only by typing `vex.robodawgs.org/compare`
@@ -21,9 +20,9 @@ harvested from the RobotEvents API.
   (~20-30 min, same token). Not part of the weekly refresh; re-run it by hand
   after `harvest.py`, since the RoboDawgs side is read from `robodawgs-data.json`.
 - A program is a list of team-number bases (`PROGRAMS` at the top of the
-  script, e.g. Jenison = 2140, 457, 2141). The script warns when a Mega League
-  roster contains a base that is not listed. For a new season, also update the
-  `SHOWDOWN_*` event ids there.
+  script, e.g. Jenison = 2140, 457, 2141). The Mega League rosters are used only
+  as the source of teams: the script warns when one contains a base that is not
+  listed.
 
 ## Automatic weekly refresh
 `.github/workflows/refresh-data.yml` runs `harvest.py` every Monday morning and

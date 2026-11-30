@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mega Showdown — Tale of the Tape</title>
+<title>Mega League — Tale of the Tape</title>
 <!-- Unlisted page: not linked from the record book, and kept out of search engines -->
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -180,14 +180,15 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
 <div class="container">
 
   <header>
-    <div class="masthead-kicker" id="kicker">West Michigan Mega Showdown</div>
+    <div class="masthead-kicker" id="kicker">West Michigan Mega League</div>
     <h1>Tale of the Tape</h1>
-    <span class="masthead-sub">RoboDawgs vs. the Field · Career Awards of Every Team Entered</span>
+    <span class="masthead-sub">RoboDawgs vs. Every Mega League Program · All-Time V5 Record</span>
   </header>
   <hr class="double-rule">
 
   <div class="filters">
     <span id="gradeTabs"></span>
+    <select id="seasonSelect" aria-label="Season filter"><option value="all">All seasons</option></select>
     <span class="filter-count" id="filterCount"></span>
     <a class="back" href="./">← Record Book</a>
   </div>
@@ -196,7 +197,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
 
   <section id="finalsSection">
     <div class="section-head">
-      <h2>Showdown Finals</h2>
+      <h2 id="finalsHead">Showdown Finals</h2>
       <span class="rule"></span>
       <span class="hint">Finals Invitational results</span>
     </div>
@@ -217,7 +218,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       <div id="programChart"></div>
       <p class="fineprint" id="programNote"></p>
     </div>
-    <div class="data-table-wrap" style="margin-top:1rem"><table class="data" id="programTable"></table></div>
+    <div class="data-table-wrap" style="margin-top:1rem;max-height:none"><table class="data" id="programTable"></table></div>
   </section>
 
   <section>
@@ -232,7 +233,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       <div class="panel">
         <div class="legend" id="h2hLegend" style="margin-bottom:0.4rem"></div>
         <div class="chart-scroll" id="h2hChart"></div>
-        <p class="fineprint">Awards won each season by the teams entered in this year's Showdown.</p>
+        <p class="fineprint">Awards won each season by all of each program's V5 teams (follows the level tabs, not the season picker).</p>
       </div>
     </div>
   </section>
@@ -260,9 +261,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   </section>
 
   <p class="fineprint">
-    How to read this: "career" means everything RobotEvents has on record for a team number, across every season it has
-    competed. Only teams entered in this season's Mega Showdown are counted, so program totals here are smaller than a
-    program's full all-time record. A team number can be handed down to new students from year to year.
+    How to read this: every program that has played in the West Michigan Mega League (the Mega Showdown as of 2026) is
+    included, and a program is all of the V5 middle and high school teams under its team numbers, in every season
+    RobotEvents has on record, whether or not a given team ever played in the league. Elementary (VEX IQ) and VEX AI
+    teams are left out for everyone, so the RoboDawgs totals here are smaller than the full record book. A team number
+    can be handed down to new students from year to year, and a team's level is what it is registered as today.
   </p>
   <footer id="pageFooter"></footer>
 </div>
@@ -309,33 +312,65 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   }
 
   // ===== derive =====
-  const teamByNo = new Map(D.teams.map(t => [t.number, t]));
+  const SHOW = D.showdown || { finals: [] };
+  const showYear = seasonYearOf(SHOW.start);
+  const SHOW_TAG = showYear != null ? "'" + String(showYear).slice(2) + ' Showdown' : 'Showdown';
+  const basesOf = new Map(D.programs.map(p => [p.name, p.bases.join(' · ')]));
   D.teams.forEach(t => {
     t.isDawg = t.program === DAWGS;
-    t.awards = 0; t.champs = 0; t.majors = 0; t.excellence = 0;
-    const g = t.w + t.l + t.t;
-    t.winPct = g ? t.w / g : -1;
-    t.since = seasonYearOf(t.firstEvent);
+    const ys = Object.keys(t.by).map(Number);
+    t.since = ys.length ? Math.min(...ys) : null;
     t.leagueRank = t.league && t.league.rank ? t.league.rank : null;
     t.finalsRank = t.finals && t.finals.rank ? t.finals.rank : null;
   });
-  D.awards.forEach(a => {
-    const t = teamByNo.get(a.team);
-    a.t = t;
+  const teamByNo = new Map(D.teams.map(t => [t.number, t]));
+  D.awards = D.awards.map(([ti, title, ei]) => {
+    const t = D.teams[ti], e = D.events[ei] || ['', '', ''];
+    const a = { t, team: t.number, program: t.program, title, event: e[0], date: e[1], level: e[2] };
     a.year = seasonYearOf(a.date);
-    a.shortTitle = cleanTitle(a.title);
+    a.shortTitle = cleanTitle(title);
     a.tier = tierOf(a.event, a.level);
-    a.isChamp = /tournament champion|teamwork champion/i.test(a.title);
-    a.isExcellence = /excellence/i.test(a.title);
-    if (!t) return;
-    t.awards++;
-    if (a.isChamp) t.champs++;
-    if (a.isChamp && a.tier !== 'Local') t.majors++;
-    if (a.isExcellence) t.excellence++;
+    a.isChamp = /tournament champion|teamwork champion/i.test(title);
+    a.isExcellence = /excellence/i.test(title);
+    return a;
   });
+  const allYears = [...new Set(D.teams.flatMap(t => Object.keys(t.by).map(Number)))].sort((a, b) => a - b);
 
-  const state = { grade: 'all', metric: 'awards', rival: null, program: 'all', q: '', team: null };
+  const state = { grade: 'all', year: 'all', metric: 'awards', rival: null, program: 'all', q: '', team: null };
+  (function fromUrl() {
+    const q = new URLSearchParams(location.search);
+    const lv = (q.get('level') || '').toLowerCase();
+    if (lv === 'hs') state.grade = 'High School';
+    if (lv === 'ms') state.grade = 'Middle School';
+    if (allYears.includes(+q.get('season'))) state.year = String(+q.get('season'));
+  })();
   const inGrade = t => state.grade === 'all' || t.grade === state.grade;
+  const inYear = a => state.year === 'all' || a.year === +state.year;
+
+  // Recompute every team's numbers for the season in view; returns the teams that competed in it
+  let scopeAwards = [];
+  function applyScope() {
+    D.teams.forEach(t => {
+      t.awards = 0; t.champs = 0; t.majors = 0; t.excellence = 0;
+      let ev = 0, w = 0, l = 0, tt = 0;
+      for (const y in t.by) {
+        if (state.year !== 'all' && +y !== +state.year) continue;
+        const s = t.by[y]; ev += s[0]; w += s[1]; l += s[2]; tt += s[3];
+      }
+      t.events = ev; t.w = w; t.l = l; t.t = tt;
+      const g = w + l + tt;
+      t.winPct = g ? w / g : -1;
+    });
+    scopeAwards = D.awards.filter(a => inYear(a) && inGrade(a.t));
+    scopeAwards.forEach(a => {
+      const t = a.t;
+      t.awards++;
+      if (a.isChamp) t.champs++;
+      if (a.isChamp && a.tier !== 'Local') t.majors++;
+      if (a.isExcellence) t.excellence++;
+    });
+    return D.teams.filter(t => inGrade(t) && (t.events > 0 || t.awards > 0));
+  }
 
   function programStats(teams) {
     const m = new Map();
@@ -348,6 +383,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     });
     const list = [...m.values()];
     list.forEach(p => {
+      p.bases = basesOf.get(p.program) || '';
       p.perTeam = p.teams ? p.awards / p.teams : 0;
       const g = p.w + p.l + p.t;
       p.winPct = g ? p.w / g : -1;
@@ -385,11 +421,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     const place = byAwards.findIndex(p => p.isDawg) + 1;
     const next = byAwards.find(p => !p.isDawg);
     const tiles = [
-      { hero: true, label: 'RoboDawgs share of career awards', value: pct(dawg.awards, tot('awards')) + '%',
-        sub: `${fmt(dawg.awards)} of ${fmt(tot('awards'))} awards in the field` },
-      { label: 'The field', value: fmt(teams.length), sub: `teams from ${fmt(progs.length)} programs · ${fmt(dawg.teams)} are RoboDawgs` },
-      { label: 'RoboDawgs championships', value: fmt(dawg.champs), sub: `${pct(dawg.champs, tot('champs'))}% of the field's ${fmt(tot('champs'))} · ${fmt(dawg.majors)} at State or higher` },
-      { label: 'Career awards rank', value: place ? '#' + place : '—',
+      { hero: true, label: state.year === 'all' ? 'RoboDawgs share of all-time awards' : 'RoboDawgs share of awards, ' + yearLabel(+state.year), value: pct(dawg.awards, tot('awards')) + '%',
+        sub: `${fmt(dawg.awards)} of ${fmt(tot('awards'))} awards across all programs` },
+      { label: 'The field', value: fmt(teams.length), sub: `V5 teams from ${fmt(progs.length)} programs · ${fmt(dawg.teams)} are RoboDawgs` },
+      { label: 'RoboDawgs championships', value: fmt(dawg.champs), sub: `${pct(dawg.champs, tot('champs'))}% of all ${fmt(tot('champs'))} · ${fmt(dawg.majors)} at State or higher` },
+      { label: 'Awards rank', value: place ? '#' + place : '—',
         sub: next ? (place === 1 ? `next: ${next.program}, ${fmt(next.awards)}` : `leader: ${byAwards[0].program}, ${fmt(byAwards[0].awards)}`) : '' },
     ];
     tiles.forEach(td => {
@@ -405,7 +441,8 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   function renderFinals() {
     const grid = document.getElementById('finalsGrid');
     grid.textContent = '';
-    const shown = (D.finals || []).filter(f => (state.grade === 'all' || f.grade === state.grade) && f.awards.length);
+    const shown = (SHOW.finals || []).filter(f => (state.grade === 'all' || f.grade === state.grade) && f.awards.length &&
+      (state.year === 'all' || +state.year === showYear));
     document.getElementById('finalsSection').classList.toggle('hidden', shown.length === 0);
     const ORDER = [/champions/i, /finalist/i, /skills/i];
     const rank = t => { const i = ORDER.findIndex(re => re.test(t)); return i < 0 ? 9 : i; };
@@ -432,10 +469,10 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
 
   // ===== Program standings =====
   const METRICS = [
-    { key: 'awards', label: 'Awards', unit: 'career awards', f: fmt },
+    { key: 'awards', label: 'Awards', unit: 'awards', f: fmt },
     { key: 'champs', label: 'Championships', unit: 'tournament championships', f: fmt },
     { key: 'excellence', label: 'Excellence', unit: 'Excellence Awards', f: fmt },
-    { key: 'perTeam', label: 'Per team', unit: 'awards per team entered', f: v => v.toFixed(1) },
+    { key: 'perTeam', label: 'Per team', unit: 'awards per team', f: v => v.toFixed(1) },
   ];
   function renderProgramChart(progs) {
     const host = document.getElementById('programChart');
@@ -456,7 +493,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       track.appendChild(el('span', 'val', m.f(p[m.key])));
       row.appendChild(track);
       const rows = [
-        [p.isDawg ? GREEN : FIELD, 'career awards', fmt(p.awards)],
+        [p.isDawg ? GREEN : FIELD, 'awards', fmt(p.awards)],
         [p.isDawg ? GREEN : FIELD, 'championships', fmt(p.champs)],
         [p.isDawg ? GREEN : FIELD, 'Excellence Awards', fmt(p.excellence)],
         [p.isDawg ? GREEN : FIELD, 'awards per team', p.perTeam.toFixed(1)],
@@ -467,7 +504,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       row.addEventListener('blur', hideTip);
       host.appendChild(row);
     });
-    document.getElementById('programNote').textContent = `Ranked by ${m.unit}, counting only teams entered in the Showdown.`;
+    document.getElementById('programNote').textContent = `Ranked by ${m.unit} · ${state.year === 'all' ? 'all seasons on record' : yearLabel(+state.year) + ' season'} · ${state.grade === 'all' ? 'middle and high school V5 teams' : state.grade.toLowerCase() + ' teams only'}.`;
   }
 
   let pSort = { col: 'awards', dir: -1 };
@@ -476,6 +513,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     table.textContent = '';
     const cols = [
       { key: 'program', label: 'Program' },
+      { key: 'bases', label: 'Team #s' },
       { key: 'teams', label: 'Teams', num: true },
       { key: 'awards', label: 'Awards', num: true },
       { key: 'champs', label: 'Champ.', num: true },
@@ -483,9 +521,9 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       { key: 'excellence', label: 'Excel.', num: true },
       { key: 'perTeam', label: 'Per team', num: true },
       { key: 'events', label: 'Team entries', num: true },
-      { key: 'w', label: 'Career W–L–T', num: true },
+      { key: 'w', label: 'W–L–T', num: true },
       { key: 'winPct', label: 'Win %', num: true },
-      { key: 'bestRank', label: 'Best league rank', num: true },
+      { key: 'bestRank', label: 'Best ' + SHOW_TAG + ' rank', num: true },
     ];
     const list = sortRows(progs, pSort);
     table.appendChild(headRow(cols, pSort));
@@ -493,6 +531,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     list.forEach(p => {
       const tr = el('tr', p.isDawg ? 'dawg' : null);
       const td = el('td'); td.appendChild(el(p.isDawg ? 'strong' : 'span', null, p.program)); tr.appendChild(td);
+      const tdB = el('td', 'muted', p.bases); tdB.style.whiteSpace = 'nowrap'; tr.appendChild(tdB);
       tr.appendChild(el('td', 'num', fmt(p.teams)));
       tr.appendChild(el('td', 'num', fmt(p.awards)));
       tr.appendChild(el('td', 'num' + (p.champs ? ' champ-mark' : ''), fmt(p.champs)));
@@ -558,14 +597,14 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
 
     const one = v => v.toFixed(1), pc = v => v < 0 ? '—' : Math.round(v * 100) + '%';
     const rows = [
-      ['Teams entered', A.teams, B.teams, fmt],
-      ['Career awards', A.awards, B.awards, fmt],
+      ['Teams', A.teams, B.teams, fmt],
+      ['Awards', A.awards, B.awards, fmt],
       ['Awards per team', A.perTeam, B.perTeam, one],
       ['Tourney titles', A.champs, B.champs, fmt],
       ['State-or-higher titles', A.majors, B.majors, fmt],
       ['Excellence Awards', A.excellence, B.excellence, fmt],
-      ['Career win %', A.winPct, B.winPct, pc],
-      ['Best league rank', A.bestRank, B.bestRank, v => v == null ? '—' : '#' + v, true],
+      ['Match win %', A.winPct, B.winPct, pc],
+      ['Best ' + SHOW_TAG + ' rank', A.bestRank, B.bestRank, v => v == null ? '—' : '#' + v, true],
     ];
     rows.forEach(([label, a, b, f, lowWins]) => {
       const r = el('div', 'h2h-row');
@@ -589,10 +628,9 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       const k = el('span', 'key'); const sw = el('span', 'swatch'); sw.style.background = c;
       k.appendChild(sw); k.appendChild(document.createTextNode(n)); legend.appendChild(k);
     });
-    const inScope = new Set(teams.map(t => t.number));
     const cnt = { a: new Map(), b: new Map() };
     D.awards.forEach(a => {
-      if (a.year == null || !a.t || !inScope.has(a.team)) return;
+      if (a.year == null || !inGrade(a.t)) return;
       const side = a.t.isDawg ? cnt.a : a.t.program === B.program ? cnt.b : null;
       if (side) side.set(a.year, (side.get(a.year) || 0) + 1);
     });
@@ -654,14 +692,14 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       { key: 'number', label: 'Team' },
       { key: 'program', label: 'Program' },
       { key: 'grade', label: 'Level' },
-      { key: 'leagueRank', label: 'League rank', num: true },
-      { key: 'finalsRank', label: 'Finals rank', num: true },
+      { key: 'leagueRank', label: SHOW_TAG, num: true },
+      { key: 'finalsRank', label: 'Finals', num: true },
       { key: 'awards', label: 'Awards', num: true },
       { key: 'champs', label: 'Champ.', num: true },
       { key: 'majors', label: 'Major', num: true },
       { key: 'excellence', label: 'Excel.', num: true },
       { key: 'events', label: 'Events', num: true },
-      { key: 'winPct', label: 'Career win %', num: true },
+      { key: 'winPct', label: 'Win %', num: true },
       { key: 'since', label: 'Since', num: true },
     ];
     table.appendChild(headRow(cols, tSort));
@@ -671,11 +709,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       const td = el('td'); td.appendChild(el('span', 'team-no', t.number));
       if (t.name) td.appendChild(el('span', 'team-name', '  ' + t.name));
       tr.appendChild(td);
-      tr.appendChild(el('td', null, t.program));
+      const tdP = el('td', null, t.program); tdP.style.whiteSpace = 'nowrap'; tr.appendChild(tdP);
       tr.appendChild(el('td', 'muted', t.grade === 'High School' ? 'HS' : t.grade === 'Middle School' ? 'MS' : t.grade));
       const lg = t.league;
       const tdL = el('td', 'num', t.leagueRank ? '#' + t.leagueRank : '—');
-      if (lg) tdL.title = `Showdown league: ${lg.w}–${lg.l}–${lg.t}`;
+      if (lg) tdL.title = `${SHOW_TAG} league rank · ${lg.w}–${lg.l}–${lg.t}`;
       tr.appendChild(tdL);
       const tdF = el('td', 'num', t.finalsRank ? '#' + t.finalsRank : '—');
       if (t.finals) tdF.title = `Finals qualifying: ${t.finals.w}–${t.finals.l}–${t.finals.t}`;
@@ -686,7 +724,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       tr.appendChild(el('td', 'num', fmt(t.excellence)));
       tr.appendChild(el('td', 'num', fmt(t.events)));
       const tdW = el('td', 'num', t.winPct < 0 ? '—' : Math.round(t.winPct * 100) + '%');
-      tdW.title = `${t.w}–${t.l}–${t.t} all-time`;
+      tdW.title = `${t.w}–${t.l}–${t.t}`;
       tr.appendChild(tdW);
       tr.appendChild(el('td', 'num', t.since == null ? '—' : yearLabel(t.since)));
       tr.addEventListener('click', () => {
@@ -709,12 +747,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     const table = document.getElementById('awardTable');
     table.textContent = '';
     const nos = new Set(visibleTeams.map(t => t.number));
-    const list = D.awards.filter(a => state.team ? a.team === state.team : nos.has(a.team));
+    const list = scopeAwards.filter(a => state.team ? a.team === state.team : nos.has(a.team));
     const cols = [
       { key: 'date', label: 'Date' }, { key: 'team', label: 'Team' }, { key: 'program', label: 'Program' },
       { key: 'shortTitle', label: 'Award' }, { key: 'event', label: 'Event' },
     ];
-    list.forEach(a => { a.program = a.t ? a.t.program : ''; });
     const sorted = [...list].sort((a, b) => aSort.dir * String(a[aSort.col] || '').localeCompare(String(b[aSort.col] || ''), undefined, { numeric: true }));
     const thead = el('thead'), trh = el('tr');
     cols.forEach(c => {
@@ -764,6 +801,10 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
       });
       tabs.appendChild(b);
     });
+    const ys = document.getElementById('seasonSelect');
+    [...allYears].reverse().forEach(y => { const o = el('option', null, yearLabel(y) + ' season'); o.value = y; ys.appendChild(o); });
+    ys.value = state.year;
+    ys.addEventListener('change', () => { state.year = ys.value; state.team = null; awardsShown = 100; rerender(); });
     const seg = document.getElementById('metricSeg');
     METRICS.forEach(m => {
       const b = el('button', state.metric === m.key ? 'active' : null, m.label);
@@ -777,7 +818,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     });
     document.getElementById('rivalSelect').addEventListener('change', e => { state.rival = e.target.value; rerender(); });
     const ps = document.getElementById('programSelect');
-    [...new Set(D.teams.map(t => t.program))].sort().forEach(p => { const o = el('option', null, p); o.value = p; ps.appendChild(o); });
+    D.programs.map(p => p.name).forEach(p => { const o = el('option', null, p); o.value = p; ps.appendChild(o); });
     ps.addEventListener('change', () => { state.program = ps.value; state.team = null; awardsShown = 100; rerender(); });
     let debounce;
     document.getElementById('searchBox').addEventListener('input', e => {
@@ -787,7 +828,7 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
   })();
 
   function rerender() {
-    const teams = D.teams.filter(inGrade);
+    const teams = applyScope();
     const progs = programStats(teams);
     renderKPIs(teams, progs);
     renderFinals();
@@ -799,11 +840,11 @@ footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top
     document.getElementById('filterCount').textContent = `${fmt(teams.length)} teams · ${fmt(progs.length)} programs in view`;
   }
 
-  const evName = (D.event.name || '').split(':')[0];
-  const sy = seasonYearOf(D.event.start);
-  document.getElementById('kicker').textContent = evName + (sy != null ? ' · ' + yearLabel(sy) + ' Season' : '');
+  const ms = D.megaSeasons || [];
+  document.getElementById('kicker').textContent = 'West Michigan Mega League' + (ms.length ? ` · ${ms.length} Seasons Since ${ms[0]}` : '');
+  if (showYear != null) document.getElementById('finalsHead').textContent = yearLabel(showYear) + ' Showdown Finals';
   document.getElementById('pageFooter').textContent =
-    `Data from RobotEvents · ${D.event.sku} · ${fmt(D.teams.length)} teams · last harvested ${D.generatedAt || 'unknown'} · re-run harvest_compare.py to refresh`;
+    `Data from RobotEvents · ${fmt(D.teams.length)} V5 teams · ${fmt(D.programs.length)} programs · last harvested ${D.generatedAt || 'unknown'} · re-run harvest_compare.py to refresh`;
   rerender();
 })();
 </script>

@@ -1,3 +1,4 @@
 # never commit the RobotEvents API token
 .re_token
 .DS_Store
+__pycache__/

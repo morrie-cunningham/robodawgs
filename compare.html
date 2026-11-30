@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mega Showdown — Tale of the Tape</title>
+<!-- Unlisted page: not linked from the record book, and kept out of search engines -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #faf7f0;
+  --paper-2: #f2eee2;
+  --ink: #17150f;
+  --ink-2: #57534a;
+  --ink-3: #8a8577;
+  --rule: #d9d2c0;
+  --green: #1c7a3f;        /* RoboDawgs — always this hue */
+  --green-deep: #14522b;
+  --red: #a82424;
+  --green-wash: rgba(28, 122, 63, 0.07);
+  --rival: #2a78d6;        /* the selected opponent in head-to-head */
+  --field: #a39d8d;        /* every other program — deliberately recessive */
+  --grid-line: #e7e1d2;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Archivo', system-ui, sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; line-height: 1.55; }
+.container { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem 2rem; }
+a { color: var(--green-deep); }
+
+.topbar { background: var(--green-deep); height: 16px; border-bottom: 4px solid var(--red); }
+header { text-align: center; padding: 2.2rem 0 1.4rem; }
+.masthead-kicker { font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.4rem; }
+h1 { font-family: 'Graduate', serif; color: var(--green-deep); font-size: clamp(1.7rem, 5vw, 3rem); font-weight: 400; letter-spacing: 0.06em; line-height: 1.1; }
+.masthead-sub { display: inline-block; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px solid var(--red); font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-2); }
+.double-rule { border: 0; border-top: 3px double var(--ink); margin: 0 0 1.25rem; height: 5px; border-bottom: 1px solid var(--ink); }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; padding: 0.7rem 0.2rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--paper); z-index: 50; }
+.tab { background: none; border: none; cursor: pointer; font-family: 'Archivo Narrow', 'Archivo', sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); padding: 0.25rem 0.1rem; border-bottom: 3px solid transparent; }
+.tab { margin-right: 0.9rem; }
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--green-deep); border-bottom-color: var(--red); }
+select, input[type="search"] { background: var(--paper); border: 1px solid var(--rule); color: var(--ink); padding: 0.3rem 0.55rem; font-family: inherit; font-size: 0.83rem; border-radius: 0; }
+select:focus, input:focus { outline: none; border-color: var(--ink); }
+.filters input[type="search"] { min-width: 200px; flex: 1; }
+.filter-count { font-size: 0.75rem; color: var(--ink-3); margin-left: auto; white-space: nowrap; }
+.back { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: var(--ink-2); }
+.back:hover { color: var(--ink); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--ink); background: var(--rule); gap: 1px; margin-bottom: 1.75rem; }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.stat-tile { background: var(--paper); padding: 1rem 1.1rem 0.85rem; }
+.stat-tile .label { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-2); }
+.stat-tile .value { font-size: 2.3rem; font-weight: 700; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat-tile .sub { font-size: 0.72rem; color: var(--ink-3); }
+.stat-tile.hero { background: var(--green-deep); }
+.stat-tile.hero .label { color: #f0c9c9; }
+.stat-tile.hero .value { color: #fdfaf2; font-size: 2.7rem; }
+.stat-tile.hero .sub { color: #c9d8c5; }
+
+.section-head { display: flex; align-items: baseline; gap: 0.9rem; flex-wrap: wrap; margin: 0 0 0.8rem; }
+.section-head h2 { font-family: 'Graduate', serif; font-weight: 400; font-size: 1.05rem; letter-spacing: 0.08em; color: var(--green-deep); border-bottom: 3px solid var(--red); padding-bottom: 0.1rem; }
+.section-head .rule { flex: 1; height: 1px; background: var(--rule); min-width: 40px; align-self: center; }
+.section-head .hint { font-size: 0.72rem; color: var(--ink-3); letter-spacing: 0.05em; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.seg button { background: none; border: 1px solid var(--rule); color: var(--ink-2); padding: 0.12rem 0.6rem; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; font-family: inherit; }
+.seg button:hover { border-color: var(--ink); color: var(--ink); }
+.seg button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.panel { border: 1px solid var(--rule); background: #fffdf7; padding: 1.1rem 1.2rem; }
+section { margin-bottom: 2rem; }
+.two-col > * { min-width: 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ===== Finals podium ===== */
+.podium h3 { font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; margin-bottom: 0.5rem; }
+.podium-row { display: flex; gap: 0.8rem; align-items: baseline; padding: 0.4rem 0; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+.podium-row .p-title { flex: 0 0 11.5rem; font-size: 0.82rem; font-weight: 600; }
+.chip { display: inline-flex; align-items: baseline; gap: 0.4rem; margin-right: 0.9rem; white-space: nowrap; }
+.chip .team-no { font-size: 0.85rem; }
+.chip .who { font-size: 0.72rem; color: var(--ink-3); }
+.chip.dawg .team-no { color: var(--green-deep); border-bottom: 2px solid var(--green); }
+.chip.dawg .who { color: var(--green-deep); font-weight: 600; }
+
+/* ===== Program bars ===== */
+.pbar { display: grid; grid-template-columns: minmax(7rem, 13rem) 1fr; gap: 0.2rem 0.9rem; align-items: center; padding: 0.28rem 0.2rem; cursor: default; }
+.pbar:hover { background: var(--paper-2); }
+.pbar .p-name { font-size: 0.82rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbar .p-name small { color: var(--ink-3); font-size: 0.7rem; }
+.pbar.dawg .p-name { color: var(--ink); font-weight: 700; }
+.pbar .track { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.pbar .fill { height: 14px; background: var(--field); border-radius: 0 4px 4px 0; min-width: 2px; }
+.pbar.dawg .fill { background: var(--green); }
+.pbar .val { font-size: 0.78rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .pbar { grid-template-columns: 1fr; }
+  .section-head .hint { display: none; }
+}
+table.data tbody td:first-child { white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.75rem; color: var(--ink-2); }
+.legend .key { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend .swatch { width: 11px; height: 11px; display: inline-block; }
+
+/* ===== Head to head ===== */
+.h2h-heads { display: grid; grid-template-columns: 1fr 9.5rem 1fr; align-items: end; margin-bottom: 0.6rem; }
+.h2h-heads .side { font-family: 'Graduate', serif; font-size: 1rem; letter-spacing: 0.04em; line-height: 1.2; }
+.h2h-heads .side.l { text-align: right; color: var(--green-deep); border-bottom: 3px solid var(--green); padding-bottom: 0.2rem; }
+.h2h-heads .side.r { border-bottom: 3px solid var(--rival); padding-bottom: 0.2rem; }
+.h2h-heads .vs { text-align: center; font-size: 0.7rem; letter-spacing: 0.2em; color: var(--ink-3); padding-bottom: 0.3rem; }
+.h2h-row { display: grid; grid-template-columns: 3.6rem 1fr 9.5rem 1fr 3.6rem; align-items: center; gap: 0 0.5rem; padding: 0.3rem 0; border-top: 1px solid var(--rule); }
+.h2h-row .lab { text-align: center; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); line-height: 1.25; }
+.h2h-row .lab { overflow-wrap: anywhere; }
+.h2h-row .v { font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.h2h-row .v.l { text-align: right; }
+.h2h-row .v.win { font-weight: 700; color: var(--ink); }
+.h2h-row .b { display: flex; height: 14px; }
+.h2h-row .b.l { justify-content: flex-end; }
+.h2h-row .b span { display: block; height: 100%; min-width: 2px; }
+.h2h-row .b.l span { background: var(--green); border-radius: 4px 0 0 4px; }
+.h2h-row .b.r span { background: var(--rival); border-radius: 0 4px 4px 0; }
+@media (max-width: 560px) {
+  .h2h-heads { grid-template-columns: 1fr 5.5rem 1fr; }
+  .h2h-row { grid-template-columns: 2.8rem 1fr 5.5rem 1fr 2.8rem; }
+  .h2h-row .lab { font-size: 0.6rem; letter-spacing: 0.06em; }
+  .h2h-heads .side { font-size: 0.8rem; }
+}
+.chart-scroll { overflow-x: auto; }
+svg text { font-family: 'Archivo', sans-serif; }
+.axis-text { fill: var(--ink-3); font-size: 11px; }
+.tick-num { font-variant-numeric: tabular-nums; }
+.line-label { fill: var(--ink-2); font-size: 11px; font-weight: 600; }
+
+#tooltip { position: fixed; pointer-events: none; z-index: 200; display: none; background: var(--ink); color: #fdfaf2; padding: 0.5rem 0.7rem; font-size: 0.78rem; box-shadow: 3px 3px 0 rgba(23, 21, 15, 0.18); max-width: 320px; }
+#tooltip .tt-title { color: #b9b3a4; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.25rem; }
+#tooltip .tt-row { display: flex; align-items: center; gap: 0.45rem; }
+#tooltip .tt-key { width: 12px; height: 3px; display: inline-block; }
+#tooltip .tt-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+#tooltip .tt-name { color: #b9b3a4; }
+
+/* ===== Data tables ===== */
+.data-table-wrap { overflow-x: auto; max-height: 600px; overflow-y: auto; border: 1px solid var(--ink); }
+table.data { min-width: 820px; width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+table.data thead th { position: sticky; top: 0; background: var(--green-deep); color: #eef3ea; font-size: 0.67rem; letter-spacing: 0.14em; text-transform: uppercase; text-align: left; padding: 0.5rem 0.7rem; cursor: pointer; user-select: none; white-space: nowrap; z-index: 2; }
+table.data thead th.num { text-align: right; }
+table.data thead th:hover { color: #9fd9b4; }
+table.data tbody td { padding: 0.38rem 0.7rem; border-top: 1px solid var(--rule); }
+table.data tbody td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tbody tr:hover td { background: var(--paper-2); }
+table.data tbody tr.dawg td { background: var(--green-wash); }
+table.data tbody tr.dawg td:first-child { box-shadow: inset 4px 0 0 var(--green); }
+table.data tbody tr.picked td { background: #f6e9c8; }
+table.data.clicky tbody tr { cursor: pointer; }
+.team-no { font-family: 'Graduate', serif; font-size: 0.8rem; letter-spacing: 0.04em; color: var(--ink); white-space: nowrap; }
+.team-name { color: var(--ink-3); font-size: 0.76rem; }
+.muted { color: var(--ink-3); font-size: 0.76rem; }
+.champ-mark { font-weight: 700; }
+.star { color: var(--red); }
+.tier-tag { display: inline-block; margin-left: 0.45rem; padding: 0 0.35rem; font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; border: 1px solid currentColor; }
+.tier-tag.t-worlds { color: var(--red); }
+.tier-tag.t-nationals { color: var(--ink); }
+.tier-tag.t-states { color: var(--green); }
+.show-more { margin-top: 0.7rem; text-align: center; }
+.show-more button, .clear-btn { background: none; border: 1px solid var(--ink); color: var(--ink); padding: 0.35rem 1.4rem; cursor: pointer; font-family: inherit; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.clear-btn { padding: 0.12rem 0.6rem; font-size: 0.7rem; }
+.show-more button:hover, .clear-btn:hover { background: var(--ink); color: var(--paper); }
+
+.fineprint { font-size: 0.74rem; color: var(--ink-3); margin-top: 0.7rem; }
+footer { text-align: center; color: var(--ink-3); font-size: 0.72rem; border-top: 3px double var(--ink); margin-top: 2.5rem; padding-top: 0.8rem; letter-spacing: 0.04em; }
+.hidden { display: none !important; }
+.empty-note { color: var(--ink-3); font-size: 0.85rem; text-align: center; padding: 2rem 0; }
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="container">
+
+  <header>
+    <div class="masthead-kicker" id="kicker">West Michigan Mega Showdown</div>
+    <h1>Tale of the Tape</h1>
+    <span class="masthead-sub">RoboDawgs vs. the Field · Career Awards of Every Team Entered</span>
+  </header>
+  <hr class="double-rule">
+
+  <div class="filters">
+    <span id="gradeTabs"></span>
+    <span class="filter-count" id="filterCount"></span>
+    <a class="back" href="./">← Record Book</a>
+  </div>
+
+  <div class="kpis" id="kpiRow"></div>
+
+  <section id="finalsSection">
+    <div class="section-head">
+      <h2>Showdown Finals</h2>
+      <span class="rule"></span>
+      <span class="hint">Finals Invitational results</span>
+    </div>
+    <div class="two-col" id="finalsGrid"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Program Standings</h2>
+      <span class="rule"></span>
+      <span class="seg" id="metricSeg"></span>
+    </div>
+    <div class="panel">
+      <div class="legend" style="margin-bottom:0.6rem">
+        <span class="key"><span class="swatch" style="background:var(--green)"></span>Grandville RoboDawgs</span>
+        <span class="key"><span class="swatch" style="background:var(--field)"></span>Other programs</span>
+      </div>
+      <div id="programChart"></div>
+      <p class="fineprint" id="programNote"></p>
+    </div>
+    <div class="data-table-wrap" style="margin-top:1rem"><table class="data" id="programTable"></table></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Head to Head</h2>
+      <span class="rule"></span>
+      <label class="hint" for="rivalSelect">RoboDawgs vs.</label>
+      <select id="rivalSelect" aria-label="Opponent program"></select>
+    </div>
+    <div class="two-col">
+      <div class="panel" id="h2hPanel"></div>
+      <div class="panel">
+        <div class="legend" id="h2hLegend" style="margin-bottom:0.4rem"></div>
+        <div class="chart-scroll" id="h2hChart"></div>
+        <p class="fineprint">Awards won each season by the teams entered in this year's Showdown.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Every Team</h2>
+      <span class="rule"></span>
+      <select id="programSelect" aria-label="Program filter"><option value="all">All programs</option></select>
+      <input type="search" id="searchBox" placeholder="Search team # or name…" aria-label="Search teams">
+      <span class="hint">click a column to sort · click a team for its awards</span>
+    </div>
+    <div class="data-table-wrap"><table class="data clicky" id="teamTable"></table></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2 id="awardHead">Award History</h2>
+      <span class="rule"></span>
+      <button class="clear-btn hidden" id="clearTeam">show all teams</button>
+      <span class="hint" id="awardHistCount"></span>
+    </div>
+    <div class="data-table-wrap"><table class="data" id="awardTable"></table></div>
+    <div class="show-more"><button id="showMoreAwards">Show more</button></div>
+  </section>
+
+  <p class="fineprint">
+    How to read this: "career" means everything RobotEvents has on record for a team number, across every season it has
+    competed. Only teams entered in this season's Mega Showdown are counted, so program totals here are smaller than a
+    program's full all-time record. A team number can be handed down to new students from year to year.
+  </p>
+  <footer id="pageFooter"></footer>
+</div>
+
+<div id="tooltip" role="status"></div>
+
+<script src="compare-data.js"></script>
+<script>
+'use strict';
+(function () {
+  const D = window.COMPARE_DATA;
+  if (!D) {
+    document.getElementById('kpiRow').innerHTML =
+      '<div class="stat-tile" style="grid-column:1/-1"><div class="label">No data</div>' +
+      '<div class="sub">compare-data.js not found — run <code>python3 harvest_compare.py</code> first.</div></div>';
+    return;
+  }
+  const DAWGS = 'Grandville RoboDawgs';
+  const GREEN = '#1c7a3f', RIVAL = '#2a78d6', FIELD = '#a39d8d';
+
+  // ===== helpers =====
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const fmt = n => n.toLocaleString('en-US');
+  const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+  const yearLabel = y => y + '–' + String((y + 1) % 100).padStart(2, '0');
+  const cleanTitle = t => (t || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  // Jul–Dec starts that year's season (same rule as the record book)
+  function seasonYearOf(date) {
+    if (!date) return null;
+    const y = +date.slice(0, 4), m = +date.slice(5, 7);
+    return m >= 7 ? y : y - 1;
+  }
+  function tierOf(name, level) {
+    const n = (name || '').toLowerCase();
+    if (/world championship|world skills|vaic.*championship hosted by the rec|vex ?ai robotics (competition )?championship/.test(n)) return 'Worlds';
+    if (/u\.s\. open|us open|national championship/.test(n) || level === 'Signature') return 'Nationals';
+    if (/state championship/.test(n) || level === 'Regional') return 'States';
+    return 'Local';
+  }
+
+  // ===== derive =====
+  const teamByNo = new Map(D.teams.map(t => [t.number, t]));
+  D.teams.forEach(t => {
+    t.isDawg = t.program === DAWGS;
+    t.awards = 0; t.champs = 0; t.majors = 0; t.excellence = 0;
+    const g = t.w + t.l + t.t;
+    t.winPct = g ? t.w / g : -1;
+    t.since = seasonYearOf(t.firstEvent);
+    t.leagueRank = t.league && t.league.rank ? t.league.rank : null;
+    t.finalsRank = t.finals && t.finals.rank ? t.finals.rank : null;
+  });
+  D.awards.forEach(a => {
+    const t = teamByNo.get(a.team);
+    a.t = t;
+    a.year = seasonYearOf(a.date);
+    a.shortTitle = cleanTitle(a.title);
+    a.tier = tierOf(a.event, a.level);
+    a.isChamp = /tournament champion|teamwork champion/i.test(a.title);
+    a.isExcellence = /excellence/i.test(a.title);
+    if (!t) return;
+    t.awards++;
+    if (a.isChamp) t.champs++;
+    if (a.isChamp && a.tier !== 'Local') t.majors++;
+    if (a.isExcellence) t.excellence++;
+  });
+
+  const state = { grade: 'all', metric: 'awards', rival: null, program: 'all', q: '', team: null };
+  const inGrade = t => state.grade === 'all' || t.grade === state.grade;
+
+  function programStats(teams) {
+    const m = new Map();
+    teams.forEach(t => {
+      if (!m.has(t.program)) m.set(t.program, { program: t.program, isDawg: t.isDawg, teams: 0, awards: 0, champs: 0, majors: 0, excellence: 0, events: 0, w: 0, l: 0, t: 0, bestRank: null });
+      const p = m.get(t.program);
+      p.teams++; p.awards += t.awards; p.champs += t.champs; p.majors += t.majors; p.excellence += t.excellence;
+      p.events += t.events; p.w += t.w; p.l += t.l; p.t += t.t;
+      if (t.leagueRank && (p.bestRank == null || t.leagueRank < p.bestRank)) p.bestRank = t.leagueRank;
+    });
+    const list = [...m.values()];
+    list.forEach(p => {
+      p.perTeam = p.teams ? p.awards / p.teams : 0;
+      const g = p.w + p.l + p.t;
+      p.winPct = g ? p.w / g : -1;
+    });
+    return list;
+  }
+
+  // ===== tooltip =====
+  const tip = document.getElementById('tooltip');
+  function showTip(x, y, title, rows) {
+    tip.textContent = '';
+    tip.appendChild(el('div', 'tt-title', title));
+    rows.forEach(([color, name, val]) => {
+      const r = el('div', 'tt-row');
+      const k = el('span', 'tt-key'); k.style.background = color;
+      r.appendChild(k);
+      r.appendChild(el('span', 'tt-val', val));
+      r.appendChild(el('span', 'tt-name', name));
+      tip.appendChild(r);
+    });
+    tip.style.display = 'block';
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(x + 14, window.innerWidth - w - 10)) + 'px';
+    tip.style.top = Math.max(6, Math.min(y + 14, window.innerHeight - h - 10)) + 'px';
+  }
+  const hideTip = () => { tip.style.display = 'none'; };
+
+  // ===== KPIs =====
+  function renderKPIs(teams, progs) {
+    const row = document.getElementById('kpiRow');
+    row.textContent = '';
+    const dawg = progs.find(p => p.isDawg) || { teams: 0, awards: 0, champs: 0, majors: 0 };
+    const tot = k => progs.reduce((s, p) => s + p[k], 0);
+    const byAwards = [...progs].sort((a, b) => b.awards - a.awards);
+    const place = byAwards.findIndex(p => p.isDawg) + 1;
+    const next = byAwards.find(p => !p.isDawg);
+    const tiles = [
+      { hero: true, label: 'RoboDawgs share of career awards', value: pct(dawg.awards, tot('awards')) + '%',
+        sub: `${fmt(dawg.awards)} of ${fmt(tot('awards'))} awards in the field` },
+      { label: 'The field', value: fmt(teams.length), sub: `teams from ${fmt(progs.length)} programs · ${fmt(dawg.teams)} are RoboDawgs` },
+      { label: 'RoboDawgs championships', value: fmt(dawg.champs), sub: `${pct(dawg.champs, tot('champs'))}% of the field's ${fmt(tot('champs'))} · ${fmt(dawg.majors)} at State or higher` },
+      { label: 'Career awards rank', value: place ? '#' + place : '—',
+        sub: next ? (place === 1 ? `next: ${next.program}, ${fmt(next.awards)}` : `leader: ${byAwards[0].program}, ${fmt(byAwards[0].awards)}`) : '' },
+    ];
+    tiles.forEach(td => {
+      const tile = el('div', 'stat-tile' + (td.hero ? ' hero' : ''));
+      tile.appendChild(el('div', 'label', td.label));
+      tile.appendChild(el('div', 'value', td.value));
+      if (td.sub) tile.appendChild(el('div', 'sub', td.sub));
+      row.appendChild(tile);
+    });
+  }
+
+  // ===== Finals podium =====
+  function renderFinals() {
+    const grid = document.getElementById('finalsGrid');
+    grid.textContent = '';
+    const shown = (D.finals || []).filter(f => (state.grade === 'all' || f.grade === state.grade) && f.awards.length);
+    document.getElementById('finalsSection').classList.toggle('hidden', shown.length === 0);
+    const ORDER = [/champions/i, /finalist/i, /skills/i];
+    const rank = t => { const i = ORDER.findIndex(re => re.test(t)); return i < 0 ? 9 : i; };
+    shown.forEach(f => {
+      const p = el('div', 'panel podium');
+      p.appendChild(el('h3', null, `${f.grade} Finals · ${f.start}`));
+      [...f.awards].sort((a, b) => rank(a.title) - rank(b.title)).forEach(a => {
+        const r = el('div', 'podium-row');
+        r.appendChild(el('span', 'p-title', cleanTitle(a.title)));
+        const who = el('span');
+        a.teams.forEach(no => {
+          const t = teamByNo.get(no);
+          const c = el('span', 'chip' + (t && t.isDawg ? ' dawg' : ''));
+          c.appendChild(el('span', 'team-no', no));
+          c.appendChild(el('span', 'who', t ? (t.isDawg ? 'RoboDawgs' : t.program) : ''));
+          who.appendChild(c);
+        });
+        r.appendChild(who);
+        p.appendChild(r);
+      });
+      grid.appendChild(p);
+    });
+  }
+
+  // ===== Program standings =====
+  const METRICS = [
+    { key: 'awards', label: 'Awards', unit: 'career awards', f: fmt },
+    { key: 'champs', label: 'Championships', unit: 'tournament championships', f: fmt },
+    { key: 'excellence', label: 'Excellence', unit: 'Excellence Awards', f: fmt },
+    { key: 'perTeam', label: 'Per team', unit: 'awards per team entered', f: v => v.toFixed(1) },
+  ];
+  function renderProgramChart(progs) {
+    const host = document.getElementById('programChart');
+    host.textContent = '';
+    const m = METRICS.find(x => x.key === state.metric);
+    const sorted = [...progs].sort((a, b) => b[m.key] - a[m.key] || a.program.localeCompare(b.program));
+    const maxV = Math.max(1e-9, ...sorted.map(p => p[m.key]));
+    if (!sorted.length) { host.appendChild(el('div', 'empty-note', 'No teams in this view')); return; }
+    sorted.forEach(p => {
+      const row = el('div', 'pbar' + (p.isDawg ? ' dawg' : ''));
+      row.tabIndex = 0;
+      const name = el('div', 'p-name', p.program + ' ');
+      name.appendChild(el('small', null, `${p.teams} team${p.teams === 1 ? '' : 's'}`));
+      row.appendChild(name);
+      const track = el('div', 'track');
+      const fill = el('div', 'fill'); fill.style.width = `calc(${(100 * p[m.key] / maxV).toFixed(2)}% - 3.2rem)`;
+      track.appendChild(fill);
+      track.appendChild(el('span', 'val', m.f(p[m.key])));
+      row.appendChild(track);
+      const rows = [
+        [p.isDawg ? GREEN : FIELD, 'career awards', fmt(p.awards)],
+        [p.isDawg ? GREEN : FIELD, 'championships', fmt(p.champs)],
+        [p.isDawg ? GREEN : FIELD, 'Excellence Awards', fmt(p.excellence)],
+        [p.isDawg ? GREEN : FIELD, 'awards per team', p.perTeam.toFixed(1)],
+      ];
+      row.addEventListener('pointermove', e => showTip(e.clientX, e.clientY, `${p.program} · ${p.teams} teams`, rows));
+      row.addEventListener('focus', () => { const r = row.getBoundingClientRect(); showTip(r.left + 140, r.bottom - 10, `${p.program} · ${p.teams} teams`, rows); });
+      row.addEventListener('pointerleave', hideTip);
+      row.addEventListener('blur', hideTip);
+      host.appendChild(row);
+    });
+    document.getElementById('programNote').textContent = `Ranked by ${m.unit}, counting only teams entered in the Showdown.`;
+  }
+
+  let pSort = { col: 'awards', dir: -1 };
+  function renderProgramTable(progs) {
+    const table = document.getElementById('programTable');
+    table.textContent = '';
+    const cols = [
+      { key: 'program', label: 'Program' },
+      { key: 'teams', label: 'Teams', num: true },
+      { key: 'awards', label: 'Awards', num: true },
+      { key: 'champs', label: 'Champ.', num: true },
+      { key: 'majors', label: 'Major', num: true },
+      { key: 'excellence', label: 'Excel.', num: true },
+      { key: 'perTeam', label: 'Per team', num: true },
+      { key: 'events', label: 'Team entries', num: true },
+      { key: 'w', label: 'Career W–L–T', num: true },
+      { key: 'winPct', label: 'Win %', num: true },
+      { key: 'bestRank', label: 'Best league rank', num: true },
+    ];
+    const list = sortRows(progs, pSort);
+    table.appendChild(headRow(cols, pSort));
+    const tbody = el('tbody');
+    list.forEach(p => {
+      const tr = el('tr', p.isDawg ? 'dawg' : null);
+      const td = el('td'); td.appendChild(el(p.isDawg ? 'strong' : 'span', null, p.program)); tr.appendChild(td);
+      tr.appendChild(el('td', 'num', fmt(p.teams)));
+      tr.appendChild(el('td', 'num', fmt(p.awards)));
+      tr.appendChild(el('td', 'num' + (p.champs ? ' champ-mark' : ''), fmt(p.champs)));
+      const mj = el('td', 'num', p.majors ? fmt(p.majors) : '—'); if (p.majors) { mj.classList.add('champ-mark'); mj.style.color = 'var(--red)'; } tr.appendChild(mj);
+      tr.appendChild(el('td', 'num', fmt(p.excellence)));
+      tr.appendChild(el('td', 'num', p.perTeam.toFixed(1)));
+      tr.appendChild(el('td', 'num', fmt(p.events)));
+      tr.appendChild(el('td', 'num', `${fmt(p.w)}–${fmt(p.l)}–${fmt(p.t)}`));
+      tr.appendChild(el('td', 'num', p.winPct < 0 ? '—' : Math.round(p.winPct * 100) + '%'));
+      tr.appendChild(el('td', 'num', p.bestRank == null ? '—' : '#' + p.bestRank));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  // shared sortable-table plumbing
+  function sortRows(rows, s) {
+    return [...rows].sort((a, b) => {
+      let va = a[s.col], vb = b[s.col];
+      const na = va == null || va === -1 && s.col === 'winPct', nb = vb == null || vb === -1 && s.col === 'winPct';
+      if (na || nb) return na === nb ? 0 : na ? 1 : -1;          // blanks always last
+      if (typeof va === 'string') return s.dir * va.localeCompare(vb, undefined, { numeric: true });
+      return s.dir * (va - vb);
+    });
+  }
+  const LOW_FIRST = new Set(['leagueRank', 'finalsRank', 'bestRank', 'since']);
+  function headRow(cols, s) {
+    const thead = el('thead'), trh = el('tr');
+    cols.forEach(c => {
+      const th = el('th', c.num ? 'num' : null, c.label + (s.col === c.key ? (s.dir < 0 ? ' ▾' : ' ▴') : ''));
+      th.addEventListener('click', () => {
+        if (s.col === c.key) s.dir *= -1;
+        else { s.col = c.key; s.dir = (c.num && !LOW_FIRST.has(c.key)) ? -1 : 1; }
+        rerender();
+      });
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh);
+    return thead;
+  }
+
+  // ===== Head to head =====
+  function renderH2H(progs, teams) {
+    const panel = document.getElementById('h2hPanel');
+    const chart = document.getElementById('h2hChart');
+    const legend = document.getElementById('h2hLegend');
+    panel.textContent = ''; chart.textContent = ''; legend.textContent = '';
+    const sel = document.getElementById('rivalSelect');
+    const rivals = progs.filter(p => !p.isDawg).sort((a, b) => b.awards - a.awards);
+    if (!rivals.some(p => p.program === state.rival)) state.rival = rivals.length ? rivals[0].program : null;
+    sel.textContent = '';
+    rivals.forEach(p => { const o = el('option', null, p.program); o.value = p.program; sel.appendChild(o); });
+    if (state.rival) sel.value = state.rival;
+
+    const A = progs.find(p => p.isDawg), B = progs.find(p => p.program === state.rival);
+    if (!A || !B) { panel.appendChild(el('div', 'empty-note', 'No matchup in this view')); return; }
+
+    const heads = el('div', 'h2h-heads');
+    heads.appendChild(el('div', 'side l', 'RoboDawgs'));
+    heads.appendChild(el('div', 'vs', 'VS'));
+    heads.appendChild(el('div', 'side r', B.program));
+    panel.appendChild(heads);
+
+    const one = v => v.toFixed(1), pc = v => v < 0 ? '—' : Math.round(v * 100) + '%';
+    const rows = [
+      ['Teams entered', A.teams, B.teams, fmt],
+      ['Career awards', A.awards, B.awards, fmt],
+      ['Awards per team', A.perTeam, B.perTeam, one],
+      ['Tourney titles', A.champs, B.champs, fmt],
+      ['State-or-higher titles', A.majors, B.majors, fmt],
+      ['Excellence Awards', A.excellence, B.excellence, fmt],
+      ['Career win %', A.winPct, B.winPct, pc],
+      ['Best league rank', A.bestRank, B.bestRank, v => v == null ? '—' : '#' + v, true],
+    ];
+    rows.forEach(([label, a, b, f, lowWins]) => {
+      const r = el('div', 'h2h-row');
+      const av = a == null || a < 0 ? 0 : a, bv = b == null || b < 0 ? 0 : b;
+      const aWin = lowWins ? (a != null && (b == null || a < b)) : av > bv;
+      const bWin = lowWins ? (b != null && (a == null || b < a)) : bv > av;
+      const max = Math.max(av, bv, 1e-9);
+      // rank rows: the better (lower) rank gets the longer bar
+      const aw = lowWins ? (a == null ? 0 : Math.min(a, b == null ? a : b) / a) : av / max;
+      const bw = lowWins ? (b == null ? 0 : Math.min(b, a == null ? b : a) / b) : bv / max;
+      r.appendChild(el('div', 'v l' + (aWin ? ' win' : ''), f(a)));
+      const bl = el('div', 'b l'); const sl = el('span'); sl.style.width = (100 * aw).toFixed(1) + '%'; bl.appendChild(sl); r.appendChild(bl);
+      r.appendChild(el('div', 'lab', label));
+      const br = el('div', 'b r'); const sr = el('span'); sr.style.width = (100 * bw).toFixed(1) + '%'; br.appendChild(sr); r.appendChild(br);
+      r.appendChild(el('div', 'v r' + (bWin ? ' win' : ''), f(b)));
+      panel.appendChild(r);
+    });
+
+    // --- awards per season, two lines ---
+    [[GREEN, 'RoboDawgs'], [RIVAL, B.program]].forEach(([c, n]) => {
+      const k = el('span', 'key'); const sw = el('span', 'swatch'); sw.style.background = c;
+      k.appendChild(sw); k.appendChild(document.createTextNode(n)); legend.appendChild(k);
+    });
+    const inScope = new Set(teams.map(t => t.number));
+    const cnt = { a: new Map(), b: new Map() };
+    D.awards.forEach(a => {
+      if (a.year == null || !a.t || !inScope.has(a.team)) return;
+      const side = a.t.isDawg ? cnt.a : a.t.program === B.program ? cnt.b : null;
+      if (side) side.set(a.year, (side.get(a.year) || 0) + 1);
+    });
+    const ys = [...cnt.a.keys(), ...cnt.b.keys()];
+    if (!ys.length) { chart.appendChild(el('div', 'empty-note', 'No awards on record for either side')); return; }
+    const y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const years = []; for (let y = y0; y <= y1; y++) years.push(y);
+    const maxV = Math.max(1, ...years.map(y => Math.max(cnt.a.get(y) || 0, cnt.b.get(y) || 0)));
+    const step = maxV <= 5 ? 1 : maxV <= 20 ? 5 : maxV <= 60 ? 10 : maxV <= 120 ? 25 : 50;
+    const yMax = Math.ceil(maxV / step) * step;
+    const M = { top: 18, right: 22, bottom: 30, left: 36 }, W = 600, H = 300;
+    const plotW = W - M.left - M.right, plotH = H - M.top - M.bottom;
+    const xs = i => M.left + (years.length === 1 ? plotW / 2 : (i / (years.length - 1)) * plotW);
+    const ysc = v => M.top + plotH - (v / yMax) * plotH;
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+    const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': `Awards per season, RoboDawgs versus ${B.program}` });
+    svg.style.minWidth = '460px';
+    for (let v = 0; v <= yMax; v += step) {
+      svg.appendChild(mk('line', { x1: M.left, x2: W - M.right, y1: ysc(v), y2: ysc(v), stroke: v === 0 ? 'var(--rule)' : 'var(--grid-line)', 'stroke-width': 1 }));
+      const tx = mk('text', { x: M.left - 8, y: ysc(v) + 4, 'text-anchor': 'end', class: 'axis-text tick-num' }); tx.textContent = fmt(v); svg.appendChild(tx);
+    }
+    const every = Math.ceil(years.length / 9);
+    years.forEach((yr, i) => {
+      if ((years.length - 1 - i) % every) return;
+      const tx = mk('text', { x: xs(i), y: H - 10, 'text-anchor': 'middle', class: 'axis-text' }); tx.textContent = "'" + String(yr).slice(2); svg.appendChild(tx);
+    });
+    const guide = mk('line', { y1: M.top, y2: M.top + plotH, stroke: 'var(--ink-3)', 'stroke-width': 1, visibility: 'hidden' });
+    svg.appendChild(guide);
+    [[cnt.b, RIVAL], [cnt.a, GREEN]].forEach(([m, color]) => {
+      const pts = years.map((y, i) => `${xs(i).toFixed(1)},${ysc(m.get(y) || 0).toFixed(1)}`);
+      svg.appendChild(mk('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      if (years.length <= 2) years.forEach((y, i) => svg.appendChild(mk('circle', { cx: xs(i), cy: ysc(m.get(y) || 0), r: 4, fill: color, stroke: '#fffdf7', 'stroke-width': 2 })));
+    });
+    const slotW = years.length === 1 ? plotW : plotW / (years.length - 1);
+    years.forEach((yr, i) => {
+      const hit = mk('rect', { x: xs(i) - slotW / 2, y: M.top, width: slotW, height: plotH, fill: 'transparent', tabindex: 0 });
+      const rows = [[GREEN, 'RoboDawgs', fmt(cnt.a.get(yr) || 0)], [RIVAL, B.program, fmt(cnt.b.get(yr) || 0)]];
+      const on = (x, y) => { guide.setAttribute('x1', xs(i)); guide.setAttribute('x2', xs(i)); guide.setAttribute('visibility', 'visible'); showTip(x, y, yearLabel(yr) + ' season', rows); };
+      const off = () => { guide.setAttribute('visibility', 'hidden'); hideTip(); };
+      hit.addEventListener('pointermove', e => on(e.clientX, e.clientY));
+      hit.addEventListener('focus', () => { const r = hit.getBoundingClientRect(); on(r.left + r.width / 2, r.top); });
+      hit.addEventListener('pointerleave', off);
+      hit.addEventListener('blur', off);
+      svg.appendChild(hit);
+    });
+    chart.appendChild(svg);
+  }
+
+  // ===== Team table =====
+  let tSort = { col: 'awards', dir: -1 };
+  function renderTeams(teams) {
+    const table = document.getElementById('teamTable');
+    table.textContent = '';
+    const q = state.q.toLowerCase();
+    const rows = teams.filter(t => (state.program === 'all' || t.program === state.program) &&
+      (!q || [t.number, t.name, t.program, t.org].some(f => f && f.toLowerCase().includes(q))));
+    const cols = [
+      { key: 'number', label: 'Team' },
+      { key: 'program', label: 'Program' },
+      { key: 'grade', label: 'Level' },
+      { key: 'leagueRank', label: 'League rank', num: true },
+      { key: 'finalsRank', label: 'Finals rank', num: true },
+      { key: 'awards', label: 'Awards', num: true },
+      { key: 'champs', label: 'Champ.', num: true },
+      { key: 'majors', label: 'Major', num: true },
+      { key: 'excellence', label: 'Excel.', num: true },
+      { key: 'events', label: 'Events', num: true },
+      { key: 'winPct', label: 'Career win %', num: true },
+      { key: 'since', label: 'Since', num: true },
+    ];
+    table.appendChild(headRow(cols, tSort));
+    const tbody = el('tbody');
+    sortRows(rows, tSort).forEach(t => {
+      const tr = el('tr', (t.isDawg ? 'dawg' : '') + (state.team === t.number ? ' picked' : ''));
+      const td = el('td'); td.appendChild(el('span', 'team-no', t.number));
+      if (t.name) td.appendChild(el('span', 'team-name', '  ' + t.name));
+      tr.appendChild(td);
+      tr.appendChild(el('td', null, t.program));
+      tr.appendChild(el('td', 'muted', t.grade === 'High School' ? 'HS' : t.grade === 'Middle School' ? 'MS' : t.grade));
+      const lg = t.league;
+      const tdL = el('td', 'num', t.leagueRank ? '#' + t.leagueRank : '—');
+      if (lg) tdL.title = `Showdown league: ${lg.w}–${lg.l}–${lg.t}`;
+      tr.appendChild(tdL);
+      const tdF = el('td', 'num', t.finalsRank ? '#' + t.finalsRank : '—');
+      if (t.finals) tdF.title = `Finals qualifying: ${t.finals.w}–${t.finals.l}–${t.finals.t}`;
+      tr.appendChild(tdF);
+      tr.appendChild(el('td', 'num', fmt(t.awards)));
+      tr.appendChild(el('td', 'num' + (t.champs ? ' champ-mark' : ''), fmt(t.champs)));
+      const mj = el('td', 'num', t.majors ? fmt(t.majors) : '—'); if (t.majors) { mj.classList.add('champ-mark'); mj.style.color = 'var(--red)'; } tr.appendChild(mj);
+      tr.appendChild(el('td', 'num', fmt(t.excellence)));
+      tr.appendChild(el('td', 'num', fmt(t.events)));
+      const tdW = el('td', 'num', t.winPct < 0 ? '—' : Math.round(t.winPct * 100) + '%');
+      tdW.title = `${t.w}–${t.l}–${t.t} all-time`;
+      tr.appendChild(tdW);
+      tr.appendChild(el('td', 'num', t.since == null ? '—' : yearLabel(t.since)));
+      tr.addEventListener('click', () => {
+        state.team = state.team === t.number ? null : t.number;
+        awardsShown = 100;
+        rerender();
+        if (state.team) document.getElementById('awardHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      tbody.appendChild(tr);
+    });
+    if (!rows.length) { const tr = el('tr'); const td = el('td', 'empty-note', 'No teams match'); td.colSpan = cols.length; tr.appendChild(td); tbody.appendChild(tr); }
+    table.appendChild(tbody);
+    return rows;
+  }
+
+  // ===== Award history =====
+  let awardsShown = 100;
+  let aSort = { col: 'date', dir: -1 };
+  function renderAwards(visibleTeams) {
+    const table = document.getElementById('awardTable');
+    table.textContent = '';
+    const nos = new Set(visibleTeams.map(t => t.number));
+    const list = D.awards.filter(a => state.team ? a.team === state.team : nos.has(a.team));
+    const cols = [
+      { key: 'date', label: 'Date' }, { key: 'team', label: 'Team' }, { key: 'program', label: 'Program' },
+      { key: 'shortTitle', label: 'Award' }, { key: 'event', label: 'Event' },
+    ];
+    list.forEach(a => { a.program = a.t ? a.t.program : ''; });
+    const sorted = [...list].sort((a, b) => aSort.dir * String(a[aSort.col] || '').localeCompare(String(b[aSort.col] || ''), undefined, { numeric: true }));
+    const thead = el('thead'), trh = el('tr');
+    cols.forEach(c => {
+      const th = el('th', null, c.label + (aSort.col === c.key ? (aSort.dir < 0 ? ' ▾' : ' ▴') : ''));
+      th.addEventListener('click', () => {
+        if (aSort.col === c.key) aSort.dir *= -1; else { aSort.col = c.key; aSort.dir = c.key === 'date' ? -1 : 1; }
+        rerender();
+      });
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh); table.appendChild(thead);
+    const tbody = el('tbody');
+    sorted.slice(0, awardsShown).forEach(a => {
+      const tr = el('tr', a.t && a.t.isDawg ? 'dawg' : null);
+      const d = el('td', null, a.date || '—'); d.style.whiteSpace = 'nowrap'; d.style.fontVariantNumeric = 'tabular-nums'; tr.appendChild(d);
+      const tdT = el('td'); tdT.appendChild(el('span', 'team-no', a.team)); tr.appendChild(tdT);
+      tr.appendChild(el('td', 'muted', a.program));
+      const tdA = el('td');
+      if (a.isChamp || a.isExcellence) { tdA.appendChild(el('span', 'star', '★ ')); tdA.appendChild(el('strong', null, a.shortTitle)); }
+      else tdA.textContent = a.shortTitle;
+      if (a.tier !== 'Local') tdA.appendChild(el('span', 'tier-tag t-' + a.tier.toLowerCase(), a.tier === 'Worlds' ? 'Worlds' : a.tier === 'Nationals' ? 'Signature' : 'State'));
+      tr.appendChild(tdA);
+      tr.appendChild(el('td', null, a.event));
+      tbody.appendChild(tr);
+    });
+    if (!sorted.length) { const tr = el('tr'); const td = el('td', 'empty-note', 'No awards on record'); td.colSpan = cols.length; tr.appendChild(td); tbody.appendChild(tr); }
+    table.appendChild(tbody);
+    const picked = state.team && teamByNo.get(state.team);
+    document.getElementById('awardHead').textContent = picked ? `Award History · ${picked.number}` : 'Award History';
+    document.getElementById('clearTeam').classList.toggle('hidden', !picked);
+    document.getElementById('awardHistCount').textContent = `showing ${Math.min(awardsShown, sorted.length)} of ${fmt(sorted.length)}`;
+    document.getElementById('showMoreAwards').parentElement.classList.toggle('hidden', awardsShown >= sorted.length);
+  }
+  document.getElementById('showMoreAwards').addEventListener('click', () => { awardsShown += 250; rerender(); });
+  document.getElementById('clearTeam').addEventListener('click', () => { state.team = null; awardsShown = 100; rerender(); });
+
+  // ===== controls =====
+  (function buildControls() {
+    const tabs = document.getElementById('gradeTabs');
+    [['all', 'All Teams'], ['High School', 'High School'], ['Middle School', 'Middle School']].forEach(([key, name]) => {
+      const b = el('button', 'tab' + (state.grade === key ? ' active' : ''), name);
+      b.addEventListener('click', () => {
+        state.grade = key; state.team = null;
+        [...tabs.children].forEach(c => c.classList.remove('active'));
+        b.classList.add('active');
+        rerender();
+      });
+      tabs.appendChild(b);
+    });
+    const seg = document.getElementById('metricSeg');
+    METRICS.forEach(m => {
+      const b = el('button', state.metric === m.key ? 'active' : null, m.label);
+      b.addEventListener('click', () => {
+        state.metric = m.key;
+        [...seg.children].forEach(c => c.classList.remove('active'));
+        b.classList.add('active');
+        rerender();
+      });
+      seg.appendChild(b);
+    });
+    document.getElementById('rivalSelect').addEventListener('change', e => { state.rival = e.target.value; rerender(); });
+    const ps = document.getElementById('programSelect');
+    [...new Set(D.teams.map(t => t.program))].sort().forEach(p => { const o = el('option', null, p); o.value = p; ps.appendChild(o); });
+    ps.addEventListener('change', () => { state.program = ps.value; state.team = null; awardsShown = 100; rerender(); });
+    let debounce;
+    document.getElementById('searchBox').addEventListener('input', e => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { state.q = e.target.value.trim(); awardsShown = 100; rerender(); }, 200);
+    });
+  })();
+
+  function rerender() {
+    const teams = D.teams.filter(inGrade);
+    const progs = programStats(teams);
+    renderKPIs(teams, progs);
+    renderFinals();
+    renderProgramChart(progs);
+    renderProgramTable(progs);
+    renderH2H(progs, teams);
+    const visible = renderTeams(teams);
+    renderAwards(visible);
+    document.getElementById('filterCount').textContent = `${fmt(teams.length)} teams · ${fmt(progs.length)} programs in view`;
+  }
+
+  const evName = (D.event.name || '').split(':')[0];
+  const sy = seasonYearOf(D.event.start);
+  document.getElementById('kicker').textContent = evName + (sy != null ? ' · ' + yearLabel(sy) + ' Season' : '');
+  document.getElementById('pageFooter').textContent =
+    `Data from RobotEvents · ${D.event.sku} · ${fmt(D.teams.length)} teams · last harvested ${D.generatedAt || 'unknown'} · re-run harvest_compare.py to refresh`;
+  rerender();
+})();
+</script>
+</body>
+</html>

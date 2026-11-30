@@ -9,6 +9,15 @@ harvested from the RobotEvents API.
 - `robodawgs-data.json` — same data, used by `harvest.py` for merges
 - `harvest.py` — data collector
 
+## Unlisted Mega Showdown comparison (`/compare`)
+- `compare.html` — RoboDawgs vs. every other team entered in the West Michigan
+  Mega Showdown (career awards, championships, head-to-head). Nothing links to
+  it and it is marked `noindex`; you reach it only by typing
+  `vex.robodawgs.org/compare`. The repo is public, so it is unlisted, not secret.
+- `compare-data.js` — its dataset, written by `python3 harvest_compare.py`
+  (~5 min, same token). Not part of the weekly refresh; re-run it by hand.
+  For next season's Showdown, change the three event ids at the top of that script.
+
 ## Automatic weekly refresh
 `.github/workflows/refresh-data.yml` runs `harvest.py` every Monday morning and
 pushes the data files if anything changed. It reads the RobotEvents token from

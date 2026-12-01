@@ -16,6 +16,10 @@ harvested from the RobotEvents API.
   is marked `noindex`; you reach it only by typing `vex.robodawgs.org/compare`
   (optionally `?level=ms&season=2024`). The repo is public, so it is unlisted,
   not secret.
+- The page asks for a password before it loads or shows anything, and remembers
+  it on that device. The check is `PASS_HASH` (SHA-256 of the password) near the
+  bottom of `compare.html`; to change it: `printf 'newpass' | shasum -a 256`.
+  It is a courtesy lock for casual visitors, not real security.
 - `compare-data.js` — its dataset, written by `python3 harvest_compare.py`
   (~20-30 min, same token). Not part of the weekly refresh; re-run it by hand
   after `harvest.py`, since the RoboDawgs side is read from `robodawgs-data.json`.
